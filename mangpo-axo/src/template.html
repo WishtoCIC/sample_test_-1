@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>망포동 액소노메트릭</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f3f0e8; --ink:#1f1e1c; --ink2:#5d5a54; --rule:#c9c3b6; --panel:rgba(250,248,243,.94);
+  --accent:#c4621d; --est:#e7a64a; --btn:#fffdf8; --btnOn:#1f1e1c; --btnOnInk:#fffdf8;
+}
+:root[data-night="1"]{ --paper:#151a26; --ink:#e7e9ef; --ink2:#9aa3b6; --rule:#3a4256; --panel:rgba(24,29,42,.92); --btn:#212839; --btnOn:#e7e9ef; --btnOnInk:#151a26;}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-family:"IBM Plex Sans KR",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas#c.dragging{cursor:grabbing}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+#title{position:fixed;left:16px;top:16px;background:var(--panel);border:1px solid var(--ink);padding:10px 14px 9px;max-width:min(340px,calc(100vw - 32px));pointer-events:none;transition:background .4s}
+#title h1{font-size:15px;font-weight:600;margin:0 0 2px;letter-spacing:.01em}
+#title .sub{font-size:11.5px;color:var(--ink2);line-height:1.45}
+#title .row{display:flex;gap:10px;border-top:1px solid var(--rule);margin-top:7px;padding-top:6px;font-size:10.5px;color:var(--ink2)}
+#tools{position:fixed;right:16px;top:16px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.btn{font:500 12.5px "IBM Plex Sans KR",sans-serif;background:var(--btn);color:var(--ink);border:1px solid var(--ink);padding:7px 11px;min-height:34px;cursor:pointer;white-space:nowrap;border-radius:0}
+.btn[aria-pressed="true"]{background:var(--btnOn);color:var(--btnOnInk)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#timebar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;width:min(620px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--ink);padding:9px 14px 10px}
+#timebar .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px}
+#clock{font-size:20px;font-weight:500}
+#sunread{color:var(--ink2);font-size:11px;text-align:right}
+#date{font:12px "IBM Plex Mono",monospace;background:transparent;color:var(--ink);border:1px solid var(--rule);padding:2px 4px;border-radius:0}
+.track{position:relative;margin-top:6px;height:26px}
+#daylight{position:absolute;left:0;right:0;top:11px;height:4px;background:var(--rule)}
+#daylight i{position:absolute;top:0;bottom:0;background:var(--est)}
+#t{position:absolute;inset:0;width:100%;margin:0;background:transparent;-webkit-appearance:none;appearance:none}
+#t::-webkit-slider-runnable-track{height:26px;background:transparent}
+#t::-moz-range-track{height:26px;background:transparent}
+#t::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:24px;margin-top:1px;background:var(--btn);border:1.5px solid var(--ink);border-radius:0;cursor:ew-resize}
+#t::-moz-range-thumb{width:12px;height:22px;background:var(--btn);border:1.5px solid var(--ink);border-radius:0}
+.ticks{display:flex;justify-content:space-between;font-size:9.5px;color:var(--ink2);margin-top:1px}
+#compass{position:fixed;left:16px;bottom:16px;display:flex;align-items:flex-end;gap:12px;pointer-events:none}
+#north{width:46px;height:46px}
+#scale{font-size:10px;color:var(--ink)}
+#scale .bar{height:6px;border:1px solid var(--ink);border-top:none;margin-top:2px;background:linear-gradient(90deg,var(--ink) 0 25%,transparent 25% 50%,var(--ink) 50% 75%,transparent 75%)}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;white-space:nowrap;font-size:11px;letter-spacing:.12em;color:var(--ink);text-shadow:0 0 3px var(--paper),0 0 3px var(--paper),0 0 2px var(--paper);transform-origin:0 0}
+.lab.sta{letter-spacing:.02em;font-weight:600;font-size:11.5px}
+.lab.sta::before{content:"";display:inline-block;width:7px;height:7px;border:1.5px solid var(--ink);border-radius:50%;margin-right:5px;vertical-align:-1px;background:var(--paper)}
+#info{position:fixed;display:none;min-width:190px;max-width:260px;background:var(--panel);border:1px solid var(--ink);padding:9px 11px;font-size:12px;line-height:1.5;pointer-events:none}
+#info b{font-weight:600}
+#info .tag{display:inline-block;font-size:10px;padding:0 5px;border:1px solid var(--accent);color:var(--accent);margin-left:4px}
+#list{position:fixed;right:16px;top:16px;bottom:118px;width:min(380px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--ink);display:none;flex-direction:column;z-index:5}
+#list.open{display:flex}
+#list header{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--ink)}
+#list header h2{font-size:13.5px;margin:0;font-weight:600}
+#list .note{font-size:11px;color:var(--ink2);padding:8px 12px;border-bottom:1px solid var(--rule);line-height:1.5}
+#list .scroll{overflow:auto;flex:1}
+#list table{border-collapse:collapse;width:100%;font-size:11.5px}
+#list th{position:sticky;top:0;background:var(--panel);text-align:left;font-weight:500;color:var(--ink2);padding:6px 8px;border-bottom:1px solid var(--rule);font-size:10.5px}
+#list td{padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+#list td.n{text-align:right;font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+#list tr{cursor:pointer}
+#list tbody tr:hover,#list tr.sel{background:rgba(231,166,74,.22)}
+#list .why{color:var(--ink2);font-size:10.5px}
+#hint{position:fixed;right:16px;bottom:16px;font-size:10.5px;color:var(--ink2);text-align:right;line-height:1.55;pointer-events:none}
+#err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:14px}
+@media (max-width:760px){
+  #hint{display:none}
+  #title{padding:8px 10px;max-width:calc(100vw - 150px)}
+  #title h1{font-size:13.5px}
+  #title .row{display:none}
+  #compass{bottom:134px}
+  #timebar{bottom:12px}
+  #list{top:auto;bottom:118px;height:52vh;right:16px}
+  .btn{padding:6px 9px;font-size:12px;min-height:32px}
+}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="망포동 일대 액소노메트릭 지도"></canvas>
+<div id="labels"></div>
+<div id="title">
+  <h1>수원시 영통구 망포동 · 망포역 일대</h1>
+  <div class="sub">등각 액소노메트릭 · 500 × 350 m · 큰길(덕영대로) 축 정렬</div>
+  <div class="row mono"><span id="statB"></span><span id="statE"></span><span>Overture 2026-11-18</span></div>
+</div>
+<div id="tools">
+  <button class="btn" id="bPlan" aria-pressed="false">도면 보기</button>
+  <button class="btn" id="bExp" aria-pressed="false">분해 보기</button>
+  <button class="btn" id="bEst" aria-pressed="false">추정 건물 표시</button>
+  <button class="btn" id="bList" aria-pressed="false">추정 목록</button>
+  <button class="btn" id="bIntro">처음 장면</button>
+</div>
+<aside id="list" aria-label="층수 추정 건물 목록">
+  <header><h2 id="listH">층수 추정 건물</h2><button class="btn" id="bListX" aria-label="닫기">닫기</button></header>
+  <div class="note">원본에 층수·높이가 없어 면적과 주변 건물(110 m 이내, 면적 0.4–2.5배)로 추정한 건물입니다. 행을 누르면 지도에서 찾아갑니다.</div>
+  <div class="scroll"><table><thead><tr><th>건물</th><th style="text-align:right">면적</th><th style="text-align:right">층</th><th style="text-align:right">높이</th></tr></thead><tbody id="rows"></tbody></table></div>
+</aside>
+<div id="timebar">
+  <div class="top">
+    <div><span id="clock" class="mono">12:00</span> <input type="date" id="date" aria-label="날짜"></div>
+    <div id="sunread" class="mono"></div>
+  </div>
+  <div class="track"><div id="daylight"><i></i></div><input type="range" id="t" min="0" max="1439" step="1" value="720" aria-label="시각"></div>
+  <div class="ticks mono"><span>0</span><span>3</span><span>6</span><span>9</span><span>12</span><span>15</span><span>18</span><span>21</span><span>24</span></div>
+</div>
+<div id="compass">
+  <svg id="north" viewBox="-23 -23 46 46" aria-hidden="true"><circle r="21" fill="none" stroke="currentColor" stroke-width="1"/><g id="nArrow"><path d="M0,-17 L6,8 L0,3 L-6,8Z" fill="currentColor"/><text y="-3" x="0" font-size="0" fill="currentColor"></text></g><text id="nText" font-family="IBM Plex Mono" font-size="9" text-anchor="middle" fill="currentColor">N</text></svg>
+  <div id="scale" class="mono"><span id="scaleT">50 m</span><div class="bar" id="scaleB" style="width:80px"></div></div>
+</div>
+<div id="hint">드래그 이동 · Shift+드래그 회전·기울기 · Ctrl+휠 확대<br>휠 스크롤 이동 · 건물 클릭 정보 · 손가락 두 개 확대·회전·기울기</div>
+<div id="info"></div>
+<div id="err"></div>
+<script id="model" type="application/json">/*DATA*/</script>
+<script>
+"use strict";
+const MODEL = JSON.parse(document.getElementById('model').textContent);
+const $ = id => document.getElementById(id);
+const DEG = Math.PI/180;
+const ISO_PITCH = Math.atan(1/Math.SQRT2)/DEG; // 35.264°
+
+// ---------------------------------------------------------------- math
+const M4 = {
+  mul(a,b){const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s;}return o;},
+  ortho(l,r,b,t,n,f){const o=new Float32Array(16);o[0]=2/(r-l);o[5]=2/(t-b);o[10]=-2/(f-n);o[12]=-(r+l)/(r-l);o[13]=-(t+b)/(t-b);o[14]=-(f+n)/(f-n);o[15]=1;return o;},
+  lookAt(e,c,u){let z=norm(sub(e,c)),x=norm(cross(u,z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,e),-dot(y,e),-dot(z,e),1]);}
+};
+function sub(a,b){return[a[0]-b[0],a[1]-b[1],a[2]-b[2]]}
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
+function cross(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
+function norm(a){const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]}
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+// ---------------------------------------------------------------- sun (suncalc-style)
+function sunPosition(ms, lat, lng){
+  const rad=DEG, d=ms/86400000-0.5+2440588-2451545, e=rad*23.4397;
+  const M=rad*(357.5291+0.98560028*d);
+  const C=rad*(1.9148*Math.sin(M)+0.02*Math.sin(2*M)+0.0003*Math.sin(3*M));
+  const L=M+C+rad*102.9372+Math.PI;
+  const dec=Math.asin(Math.sin(e)*Math.sin(L)), ra=Math.atan2(Math.sin(L)*Math.cos(e),Math.cos(L));
+  const H=rad*(280.16+360.9856235*d)-rad*(-lng)-ra, phi=rad*lat;
+  const alt=Math.asin(Math.sin(phi)*Math.sin(dec)+Math.cos(phi)*Math.cos(dec)*Math.cos(H));
+  const azS=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(phi)-Math.tan(dec)*Math.cos(phi));
+  return {alt, az:azS+Math.PI}; // az: from north, clockwise
+}
+const KST = 9*3600e3;
+function kstToday(){const n=new Date(Date.now()+KST);return n.toISOString().slice(0,10);}
+function kstNowMin(){const n=new Date(Date.now()+KST);return n.getUTCHours()*60+n.getUTCMinutes();}
+function msFor(dateStr, minute){return Date.parse(dateStr+'T00:00:00Z')-KST+minute*60e3;}
+
+// ---------------------------------------------------------------- GL setup
+const canvas=$('c');
+const gl=canvas.getContext('webgl2',{antialias:false,preserveDrawingBuffer:false,alpha:false});
+if(!gl){$('err').style.display='flex';$('err').textContent='이 브라우저는 WebGL2를 지원하지 않아 지도를 그릴 수 없습니다.';throw new Error('no webgl2');}
+
+function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s)+'\n'+src.split('\n').map((l,i)=>(i+1)+': '+l).join('\n'));return s;}
+function prog(vs,fs){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+  const u={};const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name.replace('[0]','')]=gl.getUniformLocation(p,a.name);}return{p,u};}
+
+const COMMON_VS = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aInfo;   // mat, layer, id
+layout(location=2) in vec4 aWall;   // u, v, edgeLen, floorH
+uniform mat4 uVP; uniform float uExplode;
+out vec3 vW; flat out float vMat; flat out float vId; flat out float vLayer; out vec4 vWall;
+float layerLift(float L, float e){
+  return L<0.5?0.0 : L<1.5? 30.0*e : L<2.5? 92.0*e : 92.0*e+46.0*e;
+}
+void main(){
+  vec3 p=aPos; p.z+=layerLift(aInfo.y,uExplode);
+  vW=p; vMat=aInfo.x; vLayer=aInfo.y; vId=aInfo.z; vWall=aWall;
+  gl_Position=uVP*vec4(p,1.0);
+}`;
+
+const SHADOW_FS = `#version 300 es
+precision highp float; void main(){}`;
+
+const GBUF_FS = `#version 300 es
+precision highp float;
+precision highp sampler2DShadow;
+in vec3 vW; flat in float vMat; flat in float vId; flat in float vLayer; in vec4 vWall;
+uniform vec3 uSun; uniform float uSunUp; uniform mat4 uSunVP; uniform sampler2DShadow uShadow; uniform float uShadowTexel;
+uniform vec3 uViewDir; uniform float uNight; uniform float uPlan; uniform float uLit; uniform float uShowEst;
+uniform sampler2D uBTab; uniform float uSel; uniform float uTime; uniform float uDpr;
+layout(location=0) out vec4 oCol;
+layout(location=1) out vec4 oNrm;
+layout(location=2) out vec4 oId;
+float hash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+vec3 base(int m){
+  if(m==0) return vec3(.925,.914,.886);      // ground
+  if(m==1) return vec3(.80,.775,.73);         // plate section
+  if(m==2) return vec3(.835,.828,.812);       // carriageway
+  if(m==3) return vec3(.905,.892,.862);       // sidewalk top
+  if(m==4) return vec3(.99,.99,.985);         // white lane
+  if(m==5) return vec3(.90,.74,.33);          // yellow
+  if(m==6) return vec3(.985,.98,.968);        // wall
+  if(m==7) return vec3(.955,.948,.93);        // roof
+  if(m==8) return vec3(.975,.97,.958);        // parapet
+  if(m==9) return vec3(.995,.993,.985);       // parapet/penthouse top
+  if(m==10) return vec3(.965,.958,.94);       // penthouse
+  if(m==11) return vec3(.86,.895,.91);        // water tank
+  if(m==12) return vec3(.90,.895,.88);        // AC unit
+  if(m==13) return vec3(.99,.99,.985);        // zebra
+  if(m==14) return vec3(.87,.857,.83);        // curb
+  if(m==15) return vec3(.42,.40,.37);         // cut building
+  return vec3(1.,0.,1.);
+}
+vec3 nightBase(int m){
+  if(m==0) return vec3(.165,.19,.25);
+  if(m==1) return vec3(.12,.135,.18);
+  if(m==2) return vec3(.13,.15,.20);
+  if(m==3||m==14) return vec3(.19,.215,.275);
+  if(m==4||m==13) return vec3(.42,.45,.52);
+  if(m==5) return vec3(.45,.40,.28);
+  if(m==11) return vec3(.25,.29,.35);
+  if(m==15) return vec3(.08,.09,.12);
+  return vec3(.255,.285,.355);
+}
+float aaLine(float d, float w){ // d: distance in px
+  return 1.0-smoothstep(w*0.5-0.5, w*0.5+0.5, d);
+}
+void main(){
+  int m=int(vMat+.5);
+  vec3 N=normalize(cross(dFdx(vW),dFdy(vW)));
+  if(dot(N,uViewDir)<0.0) N=-N;
+  bool isBld = vLayer>1.5 && m!=15;
+  float bi = vId>=10.0 ? floor((vId-10.0)/4.0+0.001) : -1.0;
+  vec4 btab = bi>=0.0 ? texelFetch(uBTab, ivec2(int(bi),0), 0) : vec4(0);
+
+  // ----- sun / shadow, three flat steps
+  float ndl=dot(N,uSun);
+  float sh=1.0;
+  if(uSunUp>0.0 && ndl>0.0){
+    vec3 wp=vW+N*0.35;
+    vec4 sp=uSunVP*vec4(wp,1.0); vec3 s=sp.xyz/sp.w*0.5+0.5;
+    if(all(greaterThan(s.xy,vec2(0)))&&all(lessThan(s.xy,vec2(1)))) sh=texture(uShadow, vec3(s.xy, s.z-0.0008));
+  }
+  float lit = (ndl>0.0 ? sh : 0.0) * uSunUp;
+  float tone; // 0 light, 1 mid, 2 dark
+  if(lit<0.5) tone=2.0; else if(ndl>0.42 || N.z>0.9) tone=0.0; else tone=1.0;
+  vec3 c=base(m);
+  vec3 shadowTint=vec3(.70,.73,.82);
+  vec3 cMid=c*mix(vec3(1),shadowTint,0.45), cDark=c*shadowTint;
+  vec3 day = tone<0.5?c:(tone<1.5?cMid:cDark);
+  // section hatch (plate sides + cut walls)
+  if(m==1||m==15){
+    float k=(vWall.x+vWall.y)/1.4; float f=abs(fract(k)-0.5)*1.4; float px=fwidth(k)*1.4;
+    float h=aaLine(f/max(px,1e-4), 1.0*uDpr);
+    day=mix(day, m==1?vec3(.33,.31,.29):vec3(.18,.17,.16), h*0.85);
+  }
+  vec3 nb=nightBase(m);
+  vec3 night = nb*(N.z>0.9?1.0:(dot(N.xy,vec2(.6,.8))>0.?0.86:0.74));
+  vec3 col=mix(day,night,uNight);
+
+  // ----- windows (procedural on building walls)
+  float winLine=0.0;
+  if(m==6){
+    float fh=max(vWall.w,2.6), L=vWall.z, u=vWall.x, v=vWall.y;
+    bool comm = fh>3.5;
+    float bw0 = comm?3.6:2.7;
+    float nbay=max(1.0,floor(L/bw0)); float bw=L/nbay;
+    float bayI=floor(u/bw), fl=floor(v/fh);
+    vec2 q=vec2(u-bayI*bw, v-fl*fh);           // metres inside the bay
+    vec2 lo=comm?vec2(.12,.55):vec2(bw*.18,fh*.30), hi=comm?vec2(bw-.12,fh-.35):vec2(bw*.82,fh*.86);
+    vec2 dlo=q-lo, dhi=hi-q;
+    float inside=step(0.0,min(min(dlo.x,dlo.y),min(dhi.x,dhi.y)));
+    vec2 mpp=vec2(fwidth(u),fwidth(v)); // metres per px
+    float dpx=min(min(abs(dlo.x)/mpp.x,abs(dhi.x)/mpp.x)*(abs(q.y-(lo.y+hi.y)*.5)<(hi.y-lo.y)*.5+mpp.y?1.:1e3),
+                  min(abs(dlo.y)/mpp.y,abs(dhi.y)/mpp.y)*(abs(q.x-(lo.x+hi.x)*.5)<(hi.x-lo.x)*.5+mpp.x?1.:1e3));
+    float fade=1.0-smoothstep(0.18,0.42,max(mpp.x/bw,mpp.y/fh)*4.0);
+    bool valid = v<fh*floor((vWall.y+1e-3)/fh+1.0) && L>1.6;
+    if(L>1.6){
+      winLine=aaLine(dpx,0.75*uDpr)*fade;
+      // night: lit windows
+      float r=hash(vec3(vId*1.7+floor(L*3.1), fl, bayI));
+      float on=step(r,uLit)*inside;
+      vec3 warm=mix(vec3(1.,.80,.47),vec3(1.,.9,.7),hash(vec3(bayI,fl,vId)));
+      col=mix(col, warm, on*uNight);
+      // day: faint glass tone inside window
+      col=mix(col, col*vec3(.93,.95,.98), inside*(1.0-uNight)*0.6*fade);
+      if(on*uNight>0.5) winLine*=0.3;
+    }
+  }
+  // ----- estimated highlight / selection
+  if(isBld && btab.r>0.5) col=mix(col, mix(vec3(.96,.74,.42),vec3(.62,.46,.25),uNight)*(tone>1.5?0.84:1.0), uShowEst*0.42);
+  if(isBld && abs(bi-uSel)<0.5) col=mix(col, vec3(.86,.38,.12), 0.38+0.12*sin(uTime*5.0));
+
+  // ----- plan (figure-ground) style
+  vec3 planC = isBld||m==15 ? vec3(.07,.07,.075) : (m==2? vec3(.985,.982,.975) : m==4||m==5||m==13 ? vec3(.86,.85,.83) : m==3||m==14 ? vec3(.955,.95,.94) : m==1? vec3(.75,.73,.70): vec3(.975,.97,.96));
+  planC=mix(planC, isBld?vec3(.86,.88,.93):planC*vec3(.2,.22,.28)+vec3(.05,.06,.09), uNight);
+  col=mix(col,planC,uPlan);
+  winLine*=(1.0-uPlan);
+
+  oCol=vec4(col,1.0);
+  oNrm=vec4(N*0.5+0.5, (m==4||m==5||m==13)?0.0:1.0);
+  float id=vId; oId=vec4(mod(id,256.0)/255.0, floor(id/256.0)/255.0, winLine, 0.0);
+}`;
+
+const QUAD_VS = `#version 300 es
+precision highp float; const vec2 P[3]=vec2[3](vec2(-1,-1),vec2(3,-1),vec2(-1,3));
+void main(){gl_Position=vec4(P[gl_VertexID],0,1);}`;
+
+const EDGE_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uCol, uNrm, uId, uDepth;
+uniform vec2 uRes; uniform float uNear, uFar, uMpp, uDpr, uNight, uPlan; uniform vec3 uBg, uInk;
+out vec4 o;
+float Z(ivec2 p){ return uNear + texelFetch(uDepth,p,0).r*(uFar-uNear); }
+float ID(ivec2 p){ vec4 t=texelFetch(uId,p,0); return floor(t.r*255.+.5)+256.*floor(t.g*255.+.5); }
+vec3 NR(ivec2 p){ return texelFetch(uNrm,p,0).xyz*2.-1.; }
+bool BG(ivec2 p){ return texelFetch(uDepth,p,0).r>=0.99999; }
+// returns (outline, crease, boundary) strength for step k
+vec3 edges(ivec2 p, int k){
+  vec3 e=vec3(0);
+  float zp=Z(p), ip=ID(p); vec3 np=NR(p); bool bp=BG(p);
+  float nFlag=texelFetch(uNrm,p,0).a;
+  ivec2 D[4]=ivec2[4](ivec2(k,0),ivec2(0,k),ivec2(-k,0),ivec2(0,-k));
+  for(int i=0;i<4;i++){
+    ivec2 q=clamp(p+D[i],ivec2(0),ivec2(uRes)-1), r=clamp(p-D[i],ivec2(0),ivec2(uRes)-1);
+    bool bq=BG(q);
+    if(bp||bq){ if(bp!=bq) e.x=1.; continue; }
+    float zq=Z(q), zr=BG(r)?zp:Z(r), iq=ID(q);
+    float lap=abs(zq-2.*zp+zr);
+    float tD=max(0.45, uMpp*float(k)*0.9);
+    bool idDiff = iq!=ip;
+    if(lap>tD && (abs(zq-zp)>tD) && (idDiff || abs(zq-zp)>2.5)) e.x=1.;
+    vec3 nq=NR(q);
+    float nfq=texelFetch(uNrm,q,0).a;
+    if(nFlag>0.5&&nfq>0.5&&dot(np,nq)<0.82) e.y=1.;
+    if(idDiff) e.z=1.;
+  }
+  return e;
+}
+void main(){
+  ivec2 p=ivec2(gl_FragCoord.xy);
+  vec3 col=texelFetch(uCol,p,0).rgb;
+  if(BG(p)) col=uBg;
+  int kO=max(1,int(1.1*uDpr+.5)), kC=max(1,int(0.75*uDpr+.5)), kB=max(1,int(0.5*uDpr+.5));
+  float aO=edges(p,kO).x;
+  vec3 eC=edges(p,kC);
+  vec3 eB=kB==kC?eC:edges(p,kB);
+  float line=max(aO, max(eC.y*0.82, eB.z*0.5));
+  if(uDpr<1.5){ line=max(aO, max(eC.y*0.7, eB.z*0.38)); }
+  float win=texelFetch(uId,p,0).b*0.36;
+  line=max(line,win);
+  vec3 ink=uInk;
+  // in plan mode lines over black poché read as faint light lines
+  float dark=1.0-step(0.25,dot(col,vec3(.333)));
+  ink=mix(ink, vec3(.24,.24,.26), dark*uPlan);
+  o=vec4(mix(col,ink,line),1.0);
+}`;
+
+const HID_FS = `#version 300 es
+precision highp float;
+in vec3 vW; flat in float vMat; flat in float vId; flat in float vLayer; in vec4 vWall;
+uniform sampler2D uDepth; uniform vec3 uInk; uniform float uAlpha;
+out vec4 o;
+void main(){
+  float d=texelFetch(uDepth,ivec2(gl_FragCoord.xy),0).r;
+  if(gl_FragCoord.z>d+0.00002) discard;
+  o=vec4(uInk,uAlpha);
+}`;
+
+const P_SHADOW=prog(COMMON_VS,SHADOW_FS), P_G=prog(COMMON_VS,GBUF_FS), P_E=prog(QUAD_VS,EDGE_FS), P_H=prog(COMMON_VS,HID_FS);
+
+// ---------------------------------------------------------------- geometry
+function b64(s,T){const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new T(u.buffer);}
+function makeVAO(verts, idx){
+  const vao=gl.createVertexArray(); gl.bindVertexArray(vao);
+  const vb=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,vb); gl.bufferData(gl.ARRAY_BUFFER,verts,gl.STATIC_DRAW);
+  const ib=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
+  const S=40; gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,S,0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,3,gl.FLOAT,false,S,12);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,4,gl.FLOAT,false,S,24);
+  gl.bindVertexArray(null); return {vao,n:idx.length};
+}
+const scene=makeVAO(b64(MODEL.v,Float32Array), b64(MODEL.i,Uint32Array));
+// hidden (underground) dashed ribbons
+function ribbons(lines, w, z){
+  const V=[],I=[];
+  for(const L of lines){ const pts=L[0]&&Array.isArray(L[0][0])?L[0]:L;
+    for(let i=0;i<pts.length-1;i++){const [x0,y0]=pts[i],[x1,y1]=pts[i+1];const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy)||1;const nx=-dy/l*w/2,ny=dx/l*w/2;
+      const b=V.length/10; for(const [x,y] of [[x0-nx,y0-ny],[x1-nx,y1-ny],[x1+nx,y1+ny],[x0+nx,y0+ny]]) V.push(x,y,z,16,1,0,0,0,0,0);
+      I.push(b,b+1,b+2,b,b+2,b+3);} }
+  return makeVAO(new Float32Array(V),new Uint32Array(I));
+}
+const hidRail=ribbons(MODEL.hid,0.45,0.32), hidTun=ribbons(MODEL.tun,0.35,0.3);
+
+// building table texture: r=estimated
+const NB=MODEL.b.length;
+const btab=new Uint8Array(Math.max(NB,1)*4);
+MODEL.b.forEach((b,i)=>{btab[i*4]=b.est?255:0;});
+const bTex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,bTex);
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,Math.max(NB,1),1,0,gl.RGBA,gl.UNSIGNED_BYTE,btab);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+
+// ---------------------------------------------------------------- render targets
+function tex(w,h,ifmt,fmt,type,filter){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,ifmt,w,h,0,fmt,type,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter||gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter||gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t;}
+let G=null;
+function makeG(w,h){
+  if(G){gl.deleteFramebuffer(G.fb);[G.col,G.nrm,G.id,G.dep].forEach(t=>gl.deleteTexture(t));}
+  const col=tex(w,h,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE), nrm=tex(w,h,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE), id=tex(w,h,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE);
+  const dep=tex(w,h,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT);
+  const fb=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,col,0);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,nrm,0);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT2,gl.TEXTURE_2D,id,0);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,dep,0);
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1,gl.COLOR_ATTACHMENT2]);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  G={fb,col,nrm,id,dep,w,h};
+}
+const SHS=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE));
+const shTex=tex(SHS,SHS,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,gl.LINEAR);
+gl.bindTexture(gl.TEXTURE_2D,shTex);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);
+const shFB=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,shFB);
+gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shTex,0);
+gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+
+// ---------------------------------------------------------------- state
+const HW=MODEL.meta.hw, HH=MODEL.meta.hh;
+const cam={tx:0,ty:0,yaw:0,pitch:90,zoom:200}; // zoom = half-height in metres
+const st={explode:0, plan:1, showEst:0, sel:-1, minute:kstNowMin(), date:kstToday()};
+let dpr=1, W=1, H=1, dirty=true, lastDirtyFrame=0;
+function fitZoom(pitch, yaw){
+  // fit the 500x350 slab (incl. some height) into the viewport
+  const a=W/H; const cy=Math.cos(yaw*DEG), sy=Math.sin(yaw*DEG);
+  const ext=(x,y)=>[Math.abs(x*cy+y*sy), Math.abs(-x*sy+y*cy)];
+  const e1=ext(HW,HH), e2=ext(HW,-HH); const sx=Math.max(e1[0],e2[0]), syy=Math.max(e1[1],e2[1]);
+  const sp=Math.sin(pitch*DEG), cp=Math.cos(pitch*DEG);
+  const vy=syy*sp+ (pitch<89?75*cp:0);
+  const margin = W<760?1.08:1.18;
+  return Math.max(vy, sx/a)*margin;
+}
+function resize(){
+  dpr=Math.min(window.devicePixelRatio||1, 2);
+  W=canvas.clientWidth; H=canvas.clientHeight;
+  canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr);
+  makeG(canvas.width,canvas.height); dirty=true;
+}
+window.addEventListener('resize',()=>{resize();});
+
+// ---------------------------------------------------------------- matrices
+let VP, VIEW, PROJ, viewDir, NEAR=1, FAR=4000;
+function camMatrices(){
+  const y=cam.yaw*DEG, p=cam.pitch*DEG, D=1800;
+  const eo=[Math.sin(y)*Math.cos(p), -Math.cos(y)*Math.cos(p), Math.sin(p)];
+  const up=[-Math.sin(y)*Math.sin(p), Math.cos(y)*Math.sin(p), Math.cos(p)];
+  const tgt=[cam.tx,cam.ty,20*st.explode];
+  const eye=[tgt[0]+eo[0]*D,tgt[1]+eo[1]*D,tgt[2]+eo[2]*D];
+  VIEW=M4.lookAt(eye,tgt,up);
+  const a=W/H; PROJ=M4.ortho(-cam.zoom*a,cam.zoom*a,-cam.zoom,cam.zoom,NEAR,FAR);
+  VP=M4.mul(PROJ,VIEW); viewDir=eo;
+}
+function project(x,y,z){
+  const v=VP; const cx=v[0]*x+v[4]*y+v[8]*z+v[12], cy=v[1]*x+v[5]*y+v[9]*z+v[13];
+  return [(cx*0.5+0.5)*W, (1-(cy*0.5+0.5))*H];
+}
+let sunInfo={alt:0,az:0}, sunVec=[0,0,1], SUNVP=null;
+function updateSun(){
+  const ms=msFor(st.date, st.minute);
+  sunInfo=sunPosition(ms, MODEL.meta.lat, MODEL.meta.lon);
+  const ca=Math.cos(sunInfo.alt), e=Math.sin(sunInfo.az)*ca, n=Math.cos(sunInfo.az)*ca, u=Math.sin(sunInfo.alt);
+  const R=MODEL.meta.rot; sunVec=[e*Math.cos(R)-n*Math.sin(R), e*Math.sin(R)+n*Math.cos(R), u];
+  const c=[0,0,60*st.explode+20], D=1200, r=Math.hypot(HW,HH)+40;
+  const eye=[c[0]+sunVec[0]*D,c[1]+sunVec[1]*D,c[2]+sunVec[2]*D];
+  const up=Math.abs(sunVec[2])>0.99?[0,1,0]:[0,0,1];
+  SUNVP=M4.mul(M4.ortho(-r,r,-r,r,D-r-200,D+r+200), M4.lookAt(eye,c,up));
+}
+function nightness(){ const a=sunInfo.alt/DEG; return clamp((3-a)/10,0,1); }
+function sunUp(){ const a=sunInfo.alt/DEG; return clamp((a+0.5)/2.5,0,1); }
+function litFrac(){
+  const h=st.minute/60; // evening peak, late-night trough
+  if(h>=17) return lerp(0.62,0.42,(h-17)/7);
+  if(h<5) return lerp(0.30,0.10,h/5);
+  return lerp(0.10,0.45,clamp((h-5)/3,0,1));
+}
+
+// ---------------------------------------------------------------- draw
+function drawScene(P){gl.bindVertexArray(scene.vao);gl.drawElements(gl.TRIANGLES,scene.n,gl.UNSIGNED_INT,0);}
+let tNow=0;
+function render(){
+  camMatrices(); updateSun();
+  const nightK=nightness();
+  document.documentElement.dataset.night = nightK>0.5?'1':'0';
+  // shadow
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND);
+  const su=sunUp();
+  if(su>0){
+    gl.bindFramebuffer(gl.FRAMEBUFFER,shFB); gl.viewport(0,0,SHS,SHS); gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(P_SHADOW.p); gl.uniformMatrix4fv(P_SHADOW.u.uVP,false,SUNVP); gl.uniform1f(P_SHADOW.u.uExplode,st.explode);
+    gl.disable(gl.CULL_FACE); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5,3.0);
+    drawScene(); gl.disable(gl.POLYGON_OFFSET_FILL);
+  }
+  // gbuffer
+  gl.bindFramebuffer(gl.FRAMEBUFFER,G.fb); gl.viewport(0,0,G.w,G.h);
+  gl.clearBufferfv(gl.COLOR,0,[0,0,0,1]); gl.clearBufferfv(gl.COLOR,1,[.5,.5,1,0]); gl.clearBufferfv(gl.COLOR,2,[0,0,0,0]); gl.clearBufferfi(gl.DEPTH_STENCIL,0,1,0);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  const U=P_G.u; gl.useProgram(P_G.p);
+  gl.uniformMatrix4fv(U.uVP,false,VP); gl.uniform1f(U.uExplode,st.explode);
+  gl.uniform3fv(U.uSun,sunVec); gl.uniform1f(U.uSunUp,su); gl.uniformMatrix4fv(U.uSunVP,false,SUNVP);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,shTex); gl.uniform1i(U.uShadow,0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,bTex); gl.uniform1i(U.uBTab,1);
+  gl.uniform3fv(U.uViewDir,viewDir); gl.uniform1f(U.uNight,nightK); gl.uniform1f(U.uPlan,st.plan);
+  gl.uniform1f(U.uLit,litFrac()); gl.uniform1f(U.uShowEst,st.showEst); gl.uniform1f(U.uSel,st.sel);
+  gl.uniform1f(U.uTime,tNow); gl.uniform1f(U.uDpr,dpr);
+  drawScene();
+  // composite + edges
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,canvas.width,canvas.height); gl.disable(gl.DEPTH_TEST);
+  const E=P_E.u; gl.useProgram(P_E.p);
+  [[G.col,'uCol'],[G.nrm,'uNrm'],[G.id,'uId'],[G.dep,'uDepth']].forEach(([t,n],i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(E[n],i);});
+  gl.uniform2f(E.uRes,G.w,G.h); gl.uniform1f(E.uNear,NEAR); gl.uniform1f(E.uFar,FAR);
+  gl.uniform1f(E.uMpp,2*cam.zoom/G.h); gl.uniform1f(E.uDpr,dpr); gl.uniform1f(E.uNight,nightK); gl.uniform1f(E.uPlan,st.plan);
+  const bg=mixc([.953,.941,.91],[.082,.102,.149],nightK); gl.uniform3fv(E.uBg,bg);
+  const ink=mixc([.12,.115,.11],[.70,.75,.84],nightK*0.85); gl.uniform3fv(E.uInk,ink);
+  gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES,0,3);
+  // hidden lines (underground rail / tunnel)
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.depthFunc(gl.ALWAYS);
+  gl.useProgram(P_H.p); gl.uniformMatrix4fv(P_H.u.uVP,false,VP); gl.uniform1f(P_H.u.uExplode,st.explode);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,G.dep); gl.uniform1i(P_H.u.uDepth,0);
+  gl.uniform3fv(P_H.u.uInk, st.plan>0.5?[.25,.25,.27]:mixc([.55,.22,.10],[.95,.65,.45],nightK));
+  gl.uniform1f(P_H.u.uAlpha,0.85);
+  for(const h of [hidRail,hidTun]){gl.bindVertexArray(h.vao);gl.drawElements(gl.TRIANGLES,h.n,gl.UNSIGNED_INT,0);}
+  gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
+  updateOverlay();
+}
+function mixc(a,b,t){return [lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];}
+
+// ---------------------------------------------------------------- overlay (labels, north, scale, sun readout)
+const labEls=MODEL.labels.map(l=>{const d=document.createElement('div');d.className='lab'+(l.k==='sta'?' sta':'');d.textContent=l.t;$('labels').appendChild(d);return d;});
+function updateOverlay(){
+  const lift=30*st.explode;
+  MODEL.labels.forEach((l,i)=>{
+    const p=project(l.x,l.y,l.z+lift);
+    let ang=0;
+    if(l.k==='road'){const q=project(l.x+Math.cos(l.a)*10,l.y+Math.sin(l.a)*10,l.z+lift);ang=Math.atan2(q[1]-p[1],q[0]-p[0]);if(ang>Math.PI/2)ang-=Math.PI;if(ang<-Math.PI/2)ang+=Math.PI;}
+    const el=labEls[i]; el.style.transform=`translate(${p[0]}px,${p[1]}px) rotate(${ang}rad) translate(-50%,-50%)`;
+    el.style.opacity = st.plan>0.5 && l.k==='road' ? 0.9 : 1;
+  });
+  // north arrow: project model north
+  const nv=MODEL.meta.north; const a=project(0,0,0), b=project(nv[0]*50,nv[1]*50,0);
+  const ang=Math.atan2(b[0]-a[0], -(b[1]-a[1]));
+  $('nArrow').setAttribute('transform',`rotate(${ang/DEG})`);
+  const nt=$('nText'); nt.setAttribute('x',Math.sin(ang)*-0.1); nt.setAttribute('transform',`rotate(${ang/DEG}) translate(0,-1)`); nt.setAttribute('y','16');
+  // scale bar (measured along screen-horizontal ground direction)
+  const mpp=2*cam.zoom/H; const target=90*mpp; const steps=[5,10,20,25,50,100,200];
+  let s=steps[0]; for(const x of steps) if(x<=target) s=x; $('scaleB').style.width=(s/mpp)+'px'; $('scaleT').textContent=s+' m';
+  // sun readout
+  const hh=String(Math.floor(st.minute/60)).padStart(2,'0'), mm=String(st.minute%60).padStart(2,'0');
+  $('clock').textContent=`${hh}:${mm}`;
+  const alt=sunInfo.alt/DEG, az=(sunInfo.az/DEG+360)%360;
+  $('sunread').textContent = alt>-0.83 ? `태양 고도 ${alt.toFixed(1)}° · 방위 ${az.toFixed(0)}°` : `해가 진 시각 · 고도 ${alt.toFixed(1)}° · 창 점등 ${Math.round(litFrac()*100)}%`;
+}
+function daylightBar(){
+  let rise=null,set=null,prev=null;
+  for(let m=0;m<=1440;m+=2){const a=sunPosition(msFor(st.date,m),MODEL.meta.lat,MODEL.meta.lon).alt/DEG;
+    if(prev!==null){ if(prev<-0.833&&a>=-0.833) rise=m; if(prev>=-0.833&&a<-0.833) set=m; } prev=a;}
+  const i=$('daylight').firstElementChild;
+  if(rise!==null&&set!==null){i.style.left=(rise/1440*100)+'%';i.style.width=((set-rise)/1440*100)+'%';
+    const f=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+    $('t').title=`일출 ${f(rise)} · 일몰 ${f(set)}`; $('t').setAttribute('aria-valuetext',`${f(st.minute)} (일출 ${f(rise)}, 일몰 ${f(set)})`);}
+}
+
+// ---------------------------------------------------------------- tweens / intro
+const tweens=[];
+function tween(obj,key,to,dur,ez=ease){tweens.splice(0,tweens.length,...tweens.filter(t=>!(t.obj===obj&&t.key===key)));tweens.push({obj,key,from:obj[key],to,dur,t0:performance.now(),ez});}
+let intro=null;
+function startIntro(){
+  cancelIntroOnly();
+  cam.tx=0;cam.ty=0;cam.yaw=0;cam.pitch=90;cam.zoom=fitZoom(90,0);st.plan=1;st.explode=0;
+  intro={t0:null};
+  setPressed();
+}
+function cancelIntroOnly(){intro=null;}
+function stopIntro(){ if(!intro) return; intro=null; // freeze where we are, settle plan/explode to nearest
+  tween(st,'plan',st.plan>0.5?1:0,250); tween(st,'explode',st.explode>0.5?1:0,350); setTimeout(setPressed,360); }
+function runIntro(now){
+  if(intro.t0===null) intro.t0=now+500; const t=(now-intro.t0)/1000; if(t<0) return;
+  const zIso=fitZoom(ISO_PITCH,45);
+  const T1=2.6, T2=T1+9, T3=T2+2.2, T4=T3+1.6, T5=T4+2.2;
+  if(t<T1){const k=ease(t/T1);cam.pitch=lerp(90,ISO_PITCH,k);cam.yaw=lerp(0,45,k);st.plan=1-k;cam.zoom=lerp(fitZoom(90,0),zIso,k);}
+  else if(t<T2){const k=(t-T1)/(T2-T1);cam.yaw=45+360*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2);cam.pitch=ISO_PITCH;st.plan=0;cam.zoom=fitZoom(ISO_PITCH,cam.yaw%360);}
+  else if(t<T3){const k=ease((t-T2)/(T3-T2));cam.yaw=45;st.explode=k;cam.zoom=lerp(zIso,zIso*1.38,k);cam.pitch=lerp(ISO_PITCH,28,k);}
+  else if(t<T4){st.explode=1;}
+  else if(t<T5){const k=ease((t-T4)/(T5-T4));st.explode=1-k;cam.zoom=lerp(zIso*1.38,zIso,k);cam.pitch=lerp(28,ISO_PITCH,k);}
+  else{st.explode=0;cam.pitch=ISO_PITCH;cam.yaw=45;cam.zoom=zIso;intro=null;setPressed();}
+  dirty=true;
+}
+
+// ---------------------------------------------------------------- input
+let drag=null; const touches=new Map(); let downAt=null;
+function anyInput(){ stopIntro(); }
+canvas.addEventListener('pointerdown',e=>{
+  anyInput(); canvas.setPointerCapture(e.pointerId);
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  downAt={x:e.clientX,y:e.clientY,t:performance.now(),n:touches.size};
+  drag={x:e.clientX,y:e.clientY,rot:e.shiftKey||e.button===2,b:e.button};
+  canvas.classList.add('dragging'); hideInfo();
+});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('pointermove',e=>{
+  if(!touches.has(e.pointerId)) return;
+  const prev=touches.get(e.pointerId);
+  if(touches.size>=2){
+    const ids=[...touches.keys()]; const a0=touches.get(ids[0]), b0=touches.get(ids[1]);
+    const cur={...Object.fromEntries([...touches]), [e.pointerId]:{x:e.clientX,y:e.clientY}};
+    const a1=cur[ids[0]], b1=cur[ids[1]];
+    const d0=Math.hypot(b0.x-a0.x,b0.y-a0.y), d1=Math.hypot(b1.x-a1.x,b1.y-a1.y);
+    const ang0=Math.atan2(b0.y-a0.y,b0.x-a0.x), ang1=Math.atan2(b1.y-a1.y,b1.x-a1.x);
+    const my0=(a0.y+b0.y)/2, my1=(a1.y+b1.y)/2, mx0=(a0.x+b0.x)/2, mx1=(a1.x+b1.x)/2;
+    zoomAt(d0/Math.max(d1,1), mx1, my1);
+    let da=ang1-ang0; if(da>Math.PI)da-=2*Math.PI; if(da<-Math.PI)da+=2*Math.PI;
+    cam.yaw-=da/DEG;
+    cam.pitch=clamp(cam.pitch+(my1-my0)*0.25,10,90);
+    pan(mx1-mx0,0);
+    touches.set(e.pointerId,{x:e.clientX,y:e.clientY}); dirty=true; return;
+  }
+  const dx=e.clientX-prev.x, dy=e.clientY-prev.y;
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(drag && (drag.rot||e.shiftKey)){ cam.yaw-=dx*0.35; cam.pitch=clamp(cam.pitch+dy*0.3,10,90); }
+  else pan(dx,dy);
+  dirty=true;
+});
+function endPtr(e){
+  touches.delete(e.pointerId);
+  if(touches.size===0){ canvas.classList.remove('dragging');
+    if(downAt && downAt.n===1 && Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)<5 && performance.now()-downAt.t<450) pick(e.clientX,e.clientY);
+    drag=null; downAt=null; }
+}
+canvas.addEventListener('pointerup',endPtr); canvas.addEventListener('pointercancel',endPtr);
+function pan(dx,dy){
+  const s=2*cam.zoom/H, y=cam.yaw*DEG, sp=Math.max(Math.sin(cam.pitch*DEG),0.2);
+  const r=[Math.cos(y),Math.sin(y)], f=[-Math.sin(y),Math.cos(y)];
+  cam.tx-= r[0]*dx*s - f[0]*dy*s/sp; cam.ty-= r[1]*dx*s - f[1]*dy*s/sp;
+  const lim=1.0; cam.tx=clamp(cam.tx,-HW*lim,HW*lim); cam.ty=clamp(cam.ty,-HH*lim,HH*lim);
+}
+function zoomAt(f, sx, sy){
+  const nz=clamp(cam.zoom*f, 18, 520); const k=nz/cam.zoom;
+  // keep the point under the cursor fixed (screen-plane approx)
+  const dx=sx-W/2, dy=sy-H/2; pan(dx*(1-k)*-1*0+0,0); // keep simple centre-zoom, then correct:
+  const s0=2*cam.zoom/H; cam.zoom=nz; const s1=2*nz/H;
+  const y=cam.yaw*DEG, sp=Math.max(Math.sin(cam.pitch*DEG),0.2), r=[Math.cos(y),Math.sin(y)], fw=[-Math.sin(y),Math.cos(y)];
+  const ds=s0-s1; cam.tx+= r[0]*dx*ds - fw[0]*dy*ds/sp; cam.ty+= r[1]*dx*ds - fw[1]*dy*ds/sp;
+}
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault(); anyInput(); hideInfo();
+  if(e.ctrlKey||e.metaKey){ zoomAt(Math.exp(e.deltaY*0.0025*(e.deltaMode===1?16:1)), e.clientX, e.clientY); }
+  else if(e.shiftKey){ cam.yaw-=e.deltaX*0.2+e.deltaY*0.2; }
+  else pan(-e.deltaX, -e.deltaY);
+  dirty=true;
+},{passive:false});
+window.addEventListener('keydown',e=>{ if(['Shift','Control','Meta','Alt'].includes(e.key)) return; anyInput(); });
+
+// ---------------------------------------------------------------- picking
+const pickBuf=new Uint8Array(4);
+function pick(x,y){
+  render();
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,G.fb); gl.readBuffer(gl.COLOR_ATTACHMENT2);
+  gl.readPixels(Math.round(x*dpr), G.h-1-Math.round(y*dpr),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pickBuf);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,null);
+  const id=pickBuf[0]+256*pickBuf[1];
+  if(id>=10){ const bi=Math.floor((id-10)/4); select(bi,false); showInfo(bi,x,y); }
+  else { select(-1,false); }
+}
+const CLS={apartments:'공동주택',commercial:'상업',office:'업무',retail:'판매',house:'단독주택',church:'종교',public:'공공',school:'학교'};
+function bName(b){ return b.name ? b.name : (CLS[b.cls]||'건물')+' #'+(b.i+1); }
+function showInfo(bi,x,y){
+  const b=MODEL.b[bi]; const el=$('info');
+  el.innerHTML=`<b>${esc(bName(b))}</b>${b.est?'<span class="tag">층수 추정</span>':''}<br>
+  <span class="mono">${b.f}층 · ${b.h} m · ${b.a.toLocaleString()} ㎡</span><br>
+  <span style="color:var(--ink2)">${esc(b.est?b.basis:'층수·높이: '+b.basis)}${b.cut?' · 범위 경계에서 잘림':''}</span><br>
+  <span style="color:var(--ink2);font-size:10.5px">${esc(CLS[b.cls]||'용도 미상')} · 출처 ${b.src.startsWith('doi')?'Overture ML footprint':'OpenStreetMap'}</span>`;
+  el.style.display='block';
+  const r=el.getBoundingClientRect(); el.style.left=clamp(x+14,8,W-r.width-8)+'px'; el.style.top=clamp(y+14,8,H-r.height-8)+'px';
+}
+function hideInfo(){ $('info').style.display='none'; }
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function select(bi,fly){
+  st.sel=bi; dirty=true;
+  document.querySelectorAll('#rows tr').forEach(tr=>tr.classList.toggle('sel',+tr.dataset.i===bi));
+  if(fly&&bi>=0){ const b=MODEL.b[bi]; tween(cam,'tx',b.c[0],700); tween(cam,'ty',b.c[1],700); if(cam.zoom>140) tween(cam,'zoom',110,700); }
+}
+
+// ---------------------------------------------------------------- UI wiring
+function setPressed(){
+  $('bPlan').setAttribute('aria-pressed',st.plan>0.5); $('bExp').setAttribute('aria-pressed',st.explode>0.5);
+  $('bEst').setAttribute('aria-pressed',st.showEst>0.5); $('bList').setAttribute('aria-pressed',$('list').classList.contains('open'));
+}
+$('bPlan').onclick=()=>{anyInput(); const on=!(st.plan>0.5); tween(st,'plan',on?1:0,500); if(on){tween(cam,'pitch',90,700);} else if(cam.pitch>80){tween(cam,'pitch',ISO_PITCH,700); tween(cam,'yaw',45,700);} setTimeout(setPressed,10); $('bPlan').setAttribute('aria-pressed',on);};
+$('bExp').onclick=()=>{anyInput(); const on=!(st.explode>0.5); tween(st,'explode',on?1:0,900); if(on&&cam.pitch>70) tween(cam,'pitch',ISO_PITCH,700); if(on) tween(st,'plan',0,400); $('bExp').setAttribute('aria-pressed',on);};
+$('bEst').onclick=()=>{anyInput(); const on=!(st.showEst>0.5); tween(st,'showEst',on?1:0,300); $('bEst').setAttribute('aria-pressed',on);};
+function toggleList(force){ const L=$('list'); const on=force!==undefined?force:!L.classList.contains('open'); L.classList.toggle('open',on); $('tools').style.visibility=on&&W<760?'hidden':'visible'; if(on&&!(st.showEst>0.5)){tween(st,'showEst',1,300);} setPressed(); $('bEst').setAttribute('aria-pressed',on||st.showEst>0.5);}
+$('bList').onclick=()=>{anyInput(); toggleList();};
+$('bListX').onclick=()=>toggleList(false);
+$('bIntro').onclick=()=>{ hideInfo(); startIntro(); };
+$('t').addEventListener('input',e=>{anyInput(); st.minute=+e.target.value; dirty=true;});
+$('date').value=st.date; $('date').addEventListener('change',e=>{ if(e.target.value){st.date=e.target.value; daylightBar(); dirty=true;} });
+$('t').value=st.minute;
+
+// list rows
+const est=MODEL.b.filter(b=>b.est).sort((a,b)=>b.a-a.a);
+$('listH').textContent=`층수 추정 건물 ${est.length}동`;
+$('statB').textContent=`건물 ${MODEL.b.length}동`; $('statE').textContent=`층수 추정 ${est.length}동`;
+$('rows').innerHTML=est.map(b=>`<tr data-i="${b.i}"><td>${esc(bName(b))}<div class="why">${esc(b.basis)}</div></td><td class="n">${b.a.toLocaleString()}㎡</td><td class="n">${b.f}</td><td class="n">${b.h}m</td></tr>`).join('');
+$('rows').addEventListener('click',e=>{const tr=e.target.closest('tr'); if(!tr) return; anyInput(); const bi=+tr.dataset.i; select(bi,true);
+  if(W<760) toggleList(false);});
+
+// ---------------------------------------------------------------- loop
+function frame(now){
+  tNow=now/1000;
+  if(intro) runIntro(now);
+  for(let i=tweens.length-1;i>=0;i--){const t=tweens[i];const k=clamp((now-t.t0)/t.dur,0,1);t.obj[t.key]=lerp(t.from,t.to,t.ez(k));dirty=true;if(k>=1)tweens.splice(i,1);}
+  if(st.sel>=0) dirty=true; // pulse
+  if(dirty){ dirty=false; render(); }
+  requestAnimationFrame(frame);
+}
+resize(); daylightBar(); startIntro(); requestAnimationFrame(frame);
+window.__ax={cam,st,render,startIntro,set(f){intro=null;tweens.length=0;f(cam,st);dirty=true;setPressed();}};
+</script>
+</body>
+</html>
